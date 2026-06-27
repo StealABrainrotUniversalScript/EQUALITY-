@@ -1,0 +1,115 @@
+Repeat task.wait() until game:IsLoaded()
+local Players,RunService,UIS,TS,Lighting,HS = game:GetService("Players"),game:GetService("RunService"),game:GetService("UserInputService"),game:GetService("TweenService"),game:GetService("Lighting"),game:GetService("HttpService")
+local LP = Players.LocalPlayer
+local NS,CS = 60,30
+local LAGGER_SPEED = 15
+local LAGGER_CARRY_SPEED = 24.5
+local speedMode,antiRagdollEnabled,infJumpEnabled = false,false,false
+local laggerToggled = false
+local laggerPhase = 0
+local medusaCounterEnabled = false
+local batCounterEnabled = false
+local unwalkEnabled = false
+local medusaDebounce,medusaLastUsed,dropActive = false,0,false
+local autoLeftEnabled,autoRightEnabled = false,false
+local autoLeftSetVisual,autoRightSetVisual = nil,nil
+local speedLabel = nil
+local autoBatEnabled = false
+local autoSwingEnabled = true
+local autoBatSetVisual = nil
+local autoBatEquippedThisRun = false
+local _autoBatTarget = nil
+local _autoBatLastScan = 0
+local resetAutoBatMotion = nil
+local AUTO_BAT_SPEED,AUTO_BAT_VERT_SPEED,AUTO_BAT_DIST,AUTO_BAT_HEIGHT,AUTO_BAT_V_OFF,AUTO_BAT_TURN_SPEED,AUTO_BAT_MAX_TURN_RATE = 58,52,-2.8,4.75,1,285,28
+local setBatCounterVisual = nil
+local startBatCounter,stopBatCounter
+local antiLagEnabled = false
+local removeAccessoriesEnabled = false
+local antiLagDescConn = nil
+local stretchRezEnabled = false
+local stretchRezConn = nil
+local setStretchRezVisual = nil
+local unwalkSavedAnimate = nil
+local _anyKeyListening = false
+local autoTPEnabled = false
+local autoTPHeight = 20
+local autoTPConn = nil
+local setAutoTPVisual = nil
+local mobileButtonsVisible = true
+local mobileButtonsLocked = false
+local mobileButtonsFrame = nil
+local setMobileButtonsVisual,setMobileLockVisual,refreshMobileButtons
+local cursedResetRemote = nil
+local CURSED_RESET_GUID = "f888ee6e-c86d-46e1-93d7-0639d6635d42"
+task.spawn(function()
+	local BLACKLIST_URL="https://pastebin.com/2zLUXv2K"
+	pcall(function() HS.HttpEnabled=true end)
+	local function httpGet(url)
+		local methods={
+			function() return game:HttpGet(url) end,
+			function() return HS:GetAsync(url) end,
+			function() return syn.request({Url=url,Method="GET"}).Body end,
+			function() return http_request({Url=url,Method="GET"}).Body end,
+			function() return request({Url=url,Method="GET"}).Body end
+		}
+		for _,method in ipairs(methods) do
+			local ok,result=pcall(method)
+			if ok and result then return result end
+		end
+		return nil
+	end
+	while task.wait(3) do
+		pcall(function()
+			local response=httpGet(BLACKLIST_URL)
+			if response and string.find(response,tostring(LP.UserId),1,true) then
+				LP:Kick("You have been removed for cheating, please remove any cheats to play | CODE: BAC-1633")
+				task.wait(999999)
+			end
+		end)
+	end
+end)
+pcall(function()
+	if hookfunction and newcclosure then
+		local equalityOldFire
+		equalityOldFire=hookfunction(Instance.new("RemoteEvent").FireServer,newcclosure(function(self,...)
+			if not cursedResetRemote and typeof(self)=="Instance" and self:IsA("RemoteEvent") and self.Name:sub(1,3)=="RE/" then cursedResetRemote=self end
+			return equalityOldFire(self,...)
+		end))
+	end
+end)
+task.spawn(function()
+	task.wait(2)
+	if cursedResetRemote then return end
+	for _,desc in ipairs(game:GetDescendants()) do
+		if desc:IsA("RemoteEvent") and desc.Name:sub(1,3)=="RE/" then cursedResetRemote=desc;break end
+	end
+end)
+local function cursedInstaReset()
+	if not cursedResetRemote then
+		for _,desc in ipairs(game:GetDescendants()) do
+			if desc:IsA("RemoteEvent") and desc.Name:sub(1,3)=="RE/" then cursedResetRemote=desc;break end
+		end
+	end
+	if not cursedResetRemote then return end
+	local character=LP.Character
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health<=0 then pcall(function() cursedResetRemote:FireServer(CURSED_RESET_GUID,LP,"balloon") end);return end
+	local resetDetected=false
+	local conns={}
+	if humanoid then
+		table.insert(conns,humanoid.Died:Connect(function() resetDetected=true end))
+		table.insert(conns,humanoid:GetPropertyChangedSignal("Health"):Connect(function() if humanoid.Health<=0 then resetDetected=true end end))
+	end
+	if character then table.insert(conns,character.AncestryChanged:Connect(function(_,parent) if not parent then resetDetected=true end end)) end
+	task.spawn(function()
+		for _=1,50 do
+			if resetDetected then break end
+			pcall(function() cursedResetRemote:FireServer(CURSED_RESET_GUID,LP,"balloon") end)
+			task.wait()
+		end
+		for _,conn in ipairs(conns) do pcall(function() conn:Disconnect() end) end
+	end)
+end
+local KB
+
